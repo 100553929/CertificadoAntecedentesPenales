@@ -202,11 +202,7 @@ class CifradorAESGCM:
 
         # Enmascaramos DNI (8 dígitos + letra) y NIE (X/Y/Z + 7 dígitos + letra)
         # Ejemplo: 'REC-0001|87654321Z' -> 'REC-0001|****4321Z'
-        texto_enmascarado = re.sub(
-            r"\b([XYZxyz]?\d{4})(\d{4}[A-Za-z])\b",
-            r"****\2",
-            texto,
-        )
+        texto_enmascarado = re.sub(r"\b([XYZxyz]?\d{3,4})(\d{4}[A-Za-z])\b", r"****\2", texto)
         return texto_enmascarado
 
 # =====================================================================
