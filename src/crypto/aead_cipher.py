@@ -175,6 +175,39 @@ class CifradorAESGCM:
                 f"exactamente {cls.TAMANO_CLAVE_BYTES} bytes ({cls.TAMANO_CLAVE_BYTES * 8} bits)."
             )
 
+    @classmethod
+    def _validar_aad(cls, datos_asociados: Optional[bytes]) -> None:
+        """
+        Valida que los datos asociados (AAD), si se proporcionan, sean de tipo bytes.
+        """
+        if datos_asociados is not None and not isinstance(datos_asociados, bytes):
+            raise TypeError(
+                "Los datos asociados (AAD) deben ser de tipo bytes o None."
+            )
+
+    @classmethod
+    def _formatear_aad_log(cls, datos_asociados: Optional[bytes]) -> str:
+        """
+        Convierte el AAD a texto legible para logs, sanitizando saltos de línea
+        y enmascarando identificadores personales (DNI/NIE).
+        """
+        if not datos_asociados:
+            return "Ninguno"
+
+        # Decodificamos sustituyendo bytes no UTF-8 por el carácter de reemplazo U+FFFD
+        texto = datos_asociados.decode("utf-8", errors="replace")
+
+        # Eliminamos saltos de línea para evitar ataques de inyección en logs
+        texto = texto.replace("\r", "").replace("\n", "")
+
+        # Enmascaramos DNI (8 dígitos + letra) y NIE (X/Y/Z + 7 dígitos + letra)
+        # Ejemplo: 'REC-0001|87654321Z' -> 'REC-0001|****4321Z'
+        texto_enmascarado = re.sub(
+            r"\b([XYZxyz]?\d{4})(\d{4}[A-Za-z])\b",
+            r"****\2",
+            texto,
+        )
+        return texto_enmascarado
 
 # =====================================================================
 # Ejemplo rápido de ejecución (Prueba Positiva y Prueba Negativa)
