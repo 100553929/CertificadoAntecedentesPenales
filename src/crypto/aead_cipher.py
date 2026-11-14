@@ -4,6 +4,7 @@ Garantiza la confidencialidad, integridad y autenticidad de los expedientes pena
 """
 
 import os
+import re
 import base64
 from typing import Dict, Any, Optional
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -59,8 +60,9 @@ class CifradorAESGCM:
         Devuelve:
             Diccionario con el nonce, texto cifrado y tag codificados en Base64.
         """
-        # 1. Validamos que la clave tenga la longitud correcta (32 bytes)
+        # 1. Validamos que la clave tenga la longitud correcta (32 bytes) y el tipo de los datos asociados
         cls._validar_clave(clave)
+        cls._validar_aad(datos_asociados)
 
         # 2. Validamos que el texto en claro sea de tipo bytes y no esté vacío
         if not isinstance(texto_plano, bytes) or len(texto_plano) == 0:
@@ -88,11 +90,8 @@ class CifradorAESGCM:
             if datos_asociados else None
         )
 
-        # Para el log en consola: mostramos texto legible sustituyendo bytes no UTF-8 por '?'
-        info_aad_log = (
-            datos_asociados.decode("utf-8", errors="replace")
-            if datos_asociados else "Ninguno"
-        )
+        # Para el log y vista previa: texto decodificado con DNI/NIE enmascarado
+        info_aad_log = cls._formatear_aad_log(datos_asociados)
 
         print(
             f"[CRYPTO-LOG] Cifrado AEAD completado | "
@@ -119,8 +118,9 @@ class CifradorAESGCM:
         Si el texto cifrado, el nonce, el AAD o el tag han sido modificados,
         o si la clave es incorrecta, rechaza los datos lanzando ErrorSeguridadCifrado.
         """
-        # 1. Validamos el formato y longitud de la clave
+        # 1. Validamos el formato y longitud de la clave y de los datos asociados esperados
         cls._validar_clave(clave)
+        cls._validar_aad(datos_asociados_esperados)
 
         # 2. Extraemos y decodificamos los componentes desde Base64
         try:
@@ -243,3 +243,11 @@ if __name__ == "__main__":
         CifradorAESGCM.descifrar(clave_secreta, paquete_manipulado, datos_asociados_esperados=aad_contexto)
     except ErrorSeguridadCifrado as error:
         print("Ataque detectado y bloqueado con éxito:", error)
+
+    print("\n--- 3. PRUEBA DE VALIDACIÓN: AAD con tipo incorrecto (str) ---")
+    try:
+        CifradorAESGCM.cifrar(
+                clave_secreta, datos_en_claro, datos_asociados="REC-0001|87654321Z"  # type: ignore[arg-type]
+            )
+    except TypeError as error:
+        print("Validación de tipo correcta:", error)
