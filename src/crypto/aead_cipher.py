@@ -77,7 +77,7 @@ class CifradorAESGCM:
         #    La librería cryptography devuelve: texto_cifrado + tag (los últimos 16 bytes).
         cifrado_con_tag = cifrador.encrypt(nonce, texto_plano, datos_asociados)
 
-        # 6. Separamos explícitamente el texto cifrado (indice 0 hasta -16) y el tag de autenticación (los 16 últimos bits)
+        # 6. Separamos explícitamente el texto cifrado (indice 0 hasta -16) y el tag de autenticación (los 16 últimos bytes)
         #    para almacenarlos por separado en el JSON y facilitar las pruebas negativas.
         texto_cifrado = cifrado_con_tag[:-cls.TAMANO_TAG_BYTES]
         tag = cifrado_con_tag[-cls.TAMANO_TAG_BYTES:]
