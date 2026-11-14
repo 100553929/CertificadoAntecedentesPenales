@@ -113,12 +113,7 @@ class CifradorAESGCM:
         }
 
     @classmethod
-    def descifrar(
-        cls,
-        clave: bytes,
-        paquete_cifrado: Dict[str, Any],
-        datos_asociados_esperados: Optional[bytes] = None
-    ) -> bytes:
+    def descifrar(cls, clave: bytes, paquete_cifrado: Dict[str, Any], datos_asociados_esperados: Optional[bytes] = None) -> bytes:
         """
         Verifica la etiqueta de integridad (tag GCM) y descifra el paquete.
         Si el texto cifrado, el nonce, el AAD o el tag han sido modificados,
@@ -129,9 +124,9 @@ class CifradorAESGCM:
 
         # 2. Extraemos y decodificamos los componentes desde Base64
         try:
-            nonce = base64.b64decode(paquete_cifrado["nonce_b64"])
-            texto_cifrado = base64.b64decode(paquete_cifrado["texto_cifrado_b64"])
-            tag = base64.b64decode(paquete_cifrado["tag_b64"])
+            nonce = base64.b64decode(paquete_cifrado["nonce_b64"], validate = True)
+            texto_cifrado = base64.b64decode(paquete_cifrado["texto_cifrado_b64"], validate = True)
+            tag = base64.b64decode(paquete_cifrado["tag_b64"], validate = True)
         except (KeyError, ValueError, TypeError) as exc:
             raise ErrorSeguridadCifrado(
                 f"El formato del paquete cifrado es inválido o faltan campos: {exc}"
