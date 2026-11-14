@@ -34,7 +34,7 @@ class CifradorAESGCM:
         Genera una clave simétrica aleatoria de 256 bits (32 bytes) utilizando
         una fuente de aleatoriedad criptográficamente segura (CSPRNG).
         """
-        # Genera una clave de 256 bits con entropía del sistema operativo
+        # Genera una clave de 256 bits con entropía del sistema operativo, se usa CSPRNG con os.urandom()
         clave = AESGCM.generate_key(bit_length=cls.TAMANO_CLAVE_BYTES * 8)
 
         # Log de depuración seguro: muestra metadatos pero NUNCA la clave secreta
