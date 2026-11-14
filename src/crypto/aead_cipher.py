@@ -46,12 +46,7 @@ class CifradorAESGCM:
         return clave
 
     @classmethod
-    def cifrar(
-        cls,
-        clave: bytes,
-        texto_plano: bytes,
-        datos_asociados: Optional[bytes] = None
-    ) -> Dict[str, Any]:
+    def cifrar(cls, clave: bytes, texto_plano: bytes, datos_asociados: Optional[bytes] = None) -> Dict[str, Any]:
         """
         Cifra un mensaje en claro (bytes) usando AES-256-GCM.
 
@@ -82,33 +77,39 @@ class CifradorAESGCM:
         #    La librería cryptography devuelve: texto_cifrado + tag (los últimos 16 bytes).
         cifrado_con_tag = cifrador.encrypt(nonce, texto_plano, datos_asociados)
 
-        # 6. Separamos explícitamente el texto cifrado y el tag de autenticación
+        # 6. Separamos explícitamente el texto cifrado (indice 0 hasta -16) y el tag de autenticación (los 16 últimos bits)
         #    para almacenarlos por separado en el JSON y facilitar las pruebas negativas.
         texto_cifrado = cifrado_con_tag[:-cls.TAMANO_TAG_BYTES]
         tag = cifrado_con_tag[-cls.TAMANO_TAG_BYTES:]
 
-        # Preparamos una representación legible de los datos asociados para el log
-        info_aad = (
-            datos_asociados.decode("utf-8", errors="ignore")
+        # Para el JSON: guardamos los bytes exactos del AAD en Base64 sin pérdida de datos
+        aad_b64 = (
+            base64.b64encode(datos_asociados).decode("ascii")
+            if datos_asociados else None
+        )
+
+        # Para el log en consola: mostramos texto legible sustituyendo bytes no UTF-8 por '?'
+        info_aad_log = (
+            datos_asociados.decode("utf-8", errors="replace")
             if datos_asociados else "Ninguno"
         )
 
-        # Mostramos información de depuración (nonce y tag son públicos, la clave NO)
         print(
             f"[CRYPTO-LOG] Cifrado AEAD completado | "
             f"Algoritmo: {cls.NOMBRE_ALGORITMO} | Clave: {len(clave) * 8} bits | "
             f"Nonce (hex): {nonce.hex()} | Tag GCM (hex): {tag.hex()} | "
-            f"AAD vinculado: '{info_aad}'"
+            f"AAD vinculado: '{info_aad_log}'"
         )
 
         # 7. Devolvemos el paquete listo para guardarse en un fichero JSON
         return {
             "algoritmo": cls.NOMBRE_ALGORITMO,
             "longitud_clave_bits": cls.TAMANO_CLAVE_BYTES * 8,
-            "nonce_b64": base64.b64encode(nonce).decode("utf-8"),
-            "aad_utf8": info_aad if datos_asociados else None,
-            "texto_cifrado_b64": base64.b64encode(texto_cifrado).decode("utf-8"),
-            "tag_b64": base64.b64encode(tag).decode("utf-8"),
+            "nonce_b64": base64.b64encode(nonce).decode("ascii"),
+            "aad_b64": aad_b64,
+            "aad_legible": info_aad_log if datos_asociados else None,
+            "texto_cifrado_b64": base64.b64encode(texto_cifrado).decode("ascii"),
+            "tag_b64": base64.b64encode(tag).decode("ascii"),
         }
 
     @classmethod
