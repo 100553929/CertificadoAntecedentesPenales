@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Datos de ejecución, claves y certificados emitidos (NO subir secretos al repositorio)
+data/
+keys/
+exports/
+*.pem
+*.key
+.env.*
